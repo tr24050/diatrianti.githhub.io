@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prediksi Kelulusan</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #fff;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            background-color: #fff;
+            padding: 20px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, .1);
+        }
+
+        h1,
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            background-color: aquamarine;
+            color: black;
+            padding: 10px 15px;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        button:hover {
+            background: aquamarine;
+        }
+
+        #hasil {
+            margin-top: 20px;
+            padding: 10px;
+            background: #e9ecef;
+            border: 1px solid #ced4da;
+            text-align: center;
+        }
+
+        #registerForm,
+        #forgotForm {
+            display: none;
+            margin-top: 15px;
+            border-top: 1px solid #ddd;
+            padding-top: 15px;
+        }
+
+        .link {
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .link button {
+            width: auto;
+            display: inline-block;
+            padding: 6px 10px;
+            margin: 0;
+            background: transparent;
+            color: aquamarine;
+            text-decoration: underline;
+            border: none;
+            cursor: pointer;
+        }
+
+        #prediksiPage {
+            display: none;
+        }
+
+        .msg {
+            text-align: center;
+            margin-top: 8px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container" id="loginContainer">
+        <h1>Login Mahasiswa</h1>
+        <label>Nama lengkap:</label>
+        <input id="username" type="text" placeholder="Masukkan nama anda" />
+        <label>Kata sandi:</label>
+        <input id="password" type="password" placeholder="Masukkan kata sandi" />
+        <button id="loginBtn" type="button">Login</button>
+        <div id="loginMessage" class="msg" style="color:red;"></div>
+
+        <div class="link">
+            Belum punya akun? <button id="showRegisterBtn" type="button">Daftar di sini</button><br>
+            Lupa kata sandi? <button id="showForgotBtn" type="button">Bantuan</button>
+        </div>
+
+        <!-- Form Daftar -->
+        <div id="registerForm">
+            <h2>Pendaftaran Akun</h2>
+            <label>Nama lengkap:</label>
+            <input id="newUser" type="text" placeholder="Masukkan nama lengkap" />
+            <label>Kata sandi:</label>
+            <input id="newPass" type="password" placeholder="Masukkan kata sandi baru" />
+            <button id="registerBtn" type="button">Daftar</button>
+            <div id="registerMessage" class="msg"></div>
+        </div>
+
+        <!-- Form Lupa Password -->
+        <div id="forgotForm">
+            <h2>Lupa Kata Sandi</h2>
+            <label>Nama lengkap:</label>
+            <input id="forgotUser" type="text" placeholder="Masukkan nama anda" />
+            <button id="recoverBtn" type="button">Tampilkan Kata Sandi</button>
+            <div id="forgotMessage" class="msg"></div>
+        </div>
+    </div>
+
+    <div class="container" id="prediksiPage">
+        <h2>Prediksi Kelulusan Tepat Waktu</h2>
+        <div id="welcome" style="text-align:center; margin-bottom:12px;"></div>
+
+        <label>IPK:</label>
+        <input id="ipk" type="number" step="0.01" placeholder="Contoh: 3.50" />
+        <label>Jumlah SKS yang Sudah Diambil:</label>
+        <input id="sks" type="number" placeholder="Contoh: 130" />
+
+        <button id="prediksiBtn" type="button">Prediksi</button>
+        <div id="hasil">Hasil prediksi akan muncul di sini.</div>
+
+        <button id="logoutBtn" type="button" style="margin-top:15px;">Logout</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // load/save accounts
+            function loadAccounts() { return JSON.parse(localStorage.getItem('accounts') || '[]'); }
+            function saveAccounts(acc) { localStorage.setItem('accounts', JSON.stringify(acc)); }
+            let accounts = loadAccounts();
+            let loggedUser = null;
+
+            const loginContainer = document.getElementById('loginContainer');
+            const prediksiPage = document.getElementById('prediksiPage');
+            const loginMessage = document.getElementById('loginMessage');
+            const registerMessage = document.getElementById('registerMessage');
+            const forgotMessage = document.getElementById('forgotMessage');
+            const registerForm = document.getElementById('registerForm');
+            const forgotForm = document.getElementById('forgotForm');
+            const welcome = document.getElementById('welcome');
+            const hasilDiv = document.getElementById('hasil');
+
+            // toggle forms
+            document.getElementById('showRegisterBtn').addEventListener('click', function () {
+                registerForm.style.display = registerForm.style.display === 'block' ? 'none' : 'block';
+                forgotForm.style.display = 'none';
+                registerMessage.innerText = '';
+            });
+            document.getElementById('showForgotBtn').addEventListener('click', function () {
+                forgotForm.style.display = forgotForm.style.display === 'block' ? 'none' : 'block';
+                registerForm.style.display = 'none';
+                forgotMessage.innerText = '';
+            });
+
+            // register
+            document.getElementById('registerBtn').addEventListener('click', function () {
+                const newUser = document.getElementById('newUser').value.trim();
+                const newPass = document.getElementById('newPass').value;
+                registerMessage.style.color = 'red';
+                if (!newUser || !newPass) { registerMessage.innerText = 'Harap isi semua field!'; return; }
+                if (accounts.find(a => a.username === newUser)) { registerMessage.innerText = 'Username sudah dipakai!'; return; }
+                accounts.push({ username: newUser, password: newPass });
+                saveAccounts(accounts);
+                registerMessage.style.color = 'green';
+                registerMessage.innerText = 'Pendaftaran berhasil! Silakan login.';
+            });
+
+            // login
+            document.getElementById('loginBtn').addEventListener('click', function () {
+                const user = document.getElementById('username').value.trim();
+                const pass = document.getElementById('password').value;
+                loginMessage.style.color = 'red';
+                if (!user || !pass) { loginMessage.innerText = 'Isi username dan password!'; return; }
+                const found = accounts.find(a => a.username === user && a.password === pass);
+                if (found) { loggedUser = user; showPrediksi(); }
+                else { loginMessage.innerText = 'Username atau password salah!'; }
+            });
+
+            // lupa password
+            document.getElementById('recoverBtn').addEventListener('click', function () {
+                const user = document.getElementById('forgotUser').value.trim();
+                const account = accounts.find(a => a.username === user);
+                if (account) { forgotMessage.style.color = 'green'; forgotMessage.innerText = 'Password Anda: ' + account.password; }
+                else { forgotMessage.style.color = 'red'; forgotMessage.innerText = 'Username tidak ditemukan!'; }
+            });
+
+            // show prediksi page
+            function showPrediksi() {
+                loginContainer.style.display = 'none';
+                prediksiPage.style.display = 'block';
+                welcome.innerText = 'Selamat datang, ' + loggedUser + '!';
+                loginMessage.innerText = '';
+                registerMessage.innerText = '';
+                forgotMessage.innerText = '';
+                registerForm.style.display = 'none';
+                forgotForm.style.display = 'none';
+                document.getElementById('ipk').value = '';
+                document.getElementById('sks').value = '';
+                hasilDiv.innerText = 'Hasil prediksi akan muncul di sini.';
+            }
+
+            // logout
+            document.getElementById('logoutBtn').addEventListener('click', function () {
+                loggedUser = null;
+                prediksiPage.style.display = 'none';
+                loginContainer.style.display = 'block';
+                document.getElementById('username').value = '';
+                document.getElementById('password').value = '';
+                loginMessage.innerText = '';
+            });
+
+            // prediksi
+            document.getElementById('prediksiBtn').addEventListener('click', function () {
+                const ipk = parseFloat(document.getElementById('ipk').value);
+                const sks = parseInt(document.getElementById('sks').value, 10);
+                let hasil = '';
+                if (isNaN(ipk) || isNaN(sks)) { hasil = 'Mohon masukkan angka yang valid untuk IPK dan Jumlah SKS.'; }
+                else if (ipk < 0 || ipk > 4 || sks < 0) { hasil = 'Masukkan IPK antara 0.00–4.00 dan SKS >= 0.'; }
+                else {
+                    if (ipk >= 3.5 && sks >= 144) { hasil = 'Kemungkinan besar lulus tepat waktu.'; }
+                    else if (ipk >= 3.0 && sks >= 140) { hasil = 'Kemungkinan lulus tepat waktu, tetapi perlu mempertahankan atau meningkatkan kinerja.'; }
+                    else { hasil = 'Perlu usaha ekstra untuk lulus tepat waktu. Tingkatkan IPK dan/atau ambil lebih banyak SKS.'; }
+                }
+                hasilDiv.innerText = hasil;
+            });
+        });
+    </script>
+</body>
+
+</html>
